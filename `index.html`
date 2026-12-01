@@ -1,0 +1,944 @@
+html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>МОЯ ПРОФЕССИЯ И ДЕНЬГИ — Интерактивная онлайн-игра</title>
+<style>
+  :root {
+    --bg: #f3efe4;
+    --card: #ffffff;
+    --gold: #b5830a;
+    --gold-light: #fdf6e2;
+    --gold-border: #e5cb83;
+    --emerald: #1d4d38;
+    --emerald-light: #e6f0eb;
+    --dark: #1d221f;
+    --muted: #65625a;
+    --border: #ddd5c4;
+    --danger: #9e2a2b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    line-height: 1.56;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 14px 14px 80px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; background: var(--emerald); color: #fff; padding: 13px 18px;
+    border-radius: 16px; margin-bottom: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  }
+  .brand { font-weight: 800; font-size: 1.08rem; letter-spacing: .03em; }
+  .brand span { color: #f7d774; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; font-size: .86rem; font-weight: 700; align-items: center; }
+  .badge { background: rgba(255,255,255,.15); color: #fff; padding: 5px 11px; border-radius: 20px; }
+  .badge.gold { background: #f7d774; color: #2b2000; }
+
+  .players-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; background: var(--card); border: 1px solid var(--border);
+    padding: 9px 14px; border-radius: 12px; margin-bottom: 12px; font-size: .86rem;
+  }
+  .player-chip {
+    padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border);
+    background: #faf8f3; cursor: pointer; font-weight: 700; font-size: .83rem;
+  }
+  .player-chip.active { background: var(--gold); color: #fff; border-color: var(--gold); }
+
+  .nav-tabs {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px; margin-bottom: 14px;
+  }
+  .tab-btn {
+    background: var(--card); color: var(--dark); border: 1.5px solid var(--border);
+    padding: 10px 10px; border-radius: 12px; font-weight: 700; font-size: .88rem;
+    cursor: pointer; text-align: center; transition: all .2s; font-family: inherit;
+  }
+  .tab-btn:hover { border-color: var(--emerald); }
+  .tab-btn.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+  .keys-bar {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 16px;
+  }
+  .key-step {
+    background: #e7e0d2; color: var(--muted); padding: 8px 4px; border-radius: 10px;
+    text-align: center; font-size: .75rem; font-weight: 700; cursor: pointer;
+    border: 1.5px solid transparent; transition: all .2s;
+  }
+  .key-step.active { border-color: var(--emerald); background: var(--emerald-light); color: var(--emerald); }
+  .key-step.done { background: var(--gold-light); color: #6e4e00; border-color: var(--gold); }
+
+  .card {
+    background: var(--card); border-radius: 18px; padding: 22px;
+    border: 1px solid var(--border); box-shadow: 0 3px 14px rgba(0,0,0,.04); margin-bottom: 16px;
+  }
+  .subcard {
+    background: #faf8f3; border-radius: 14px; padding: 16px;
+    border: 1.5px solid var(--border); margin: 12px 0;
+  }
+  .gold-card {
+    background: var(--gold-light); border: 2px solid var(--gold-border);
+    border-radius: 14px; padding: 16px; margin: 12px 0;
+  }
+  .emerald-card {
+    background: var(--emerald-light); border-left: 5px solid var(--emerald);
+    border-radius: 12px; padding: 15px 18px; margin: 12px 0;
+  }
+
+  .board-grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin: 10px 0;
+  }
+  .board-cell {
+    position: relative; background: #fff; border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 8px 4px; text-align: center; cursor: pointer;
+    font-weight: 800; font-size: .82rem; transition: transform .15s, border-color .15s;
+    min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .board-cell:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .board-cell.current { background: var(--emerald); color: #fff; border-color: var(--emerald); box-shadow: 0 3px 10px rgba(29,77,56,.3); }
+  .board-cell .cell-trig { font-size: .68rem; font-weight: 600; opacity: .85; margin-top: 2px; }
+  .token-dot {
+    width: 12px; height: 12px; border-radius: 50%; background: #f7d774;
+    border: 2px solid #2b2000; position: absolute; top: -4px; right: -4px;
+  }
+
+  .playing-card {
+    border-radius: 16px; padding: 20px; background: linear-gradient(145deg, #ffffff, #faf6ec);
+    border: 2px solid var(--gold-border); box-shadow: 0 6px 20px rgba(0,0,0,.07); margin: 12px 0;
+  }
+
+  h1 { font-size: 1.55rem; margin: 0 0 8px; line-height: 1.25; color: var(--emerald); }
+  h2 { font-size: 1.25rem; margin: 0 0 8px; color: var(--emerald); }
+  h3 { font-size: 1.05rem; margin: 12px 0 6px; }
+  .tag {
+    display: inline-block; background: var(--emerald-light); color: var(--emerald);
+    font-size: .75rem; font-weight: 800; padding: 4px 10px; border-radius: 8px;
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .btn {
+    display: inline-block; background: var(--emerald); color: #fff; border: none;
+    border-radius: 10px; padding: 10px 18px; font-size: .92rem; font-weight: 700;
+    cursor: pointer; margin: 5px 5px 0 0; font-family: inherit; transition: opacity .2s;
+    text-decoration: none;
+  }
+  .btn:hover { opacity: .9; }
+  .btn.gold { background: var(--gold); color: #fff; }
+  .btn.secondary { background: #e5dfd2; color: var(--dark); }
+  .btn.sm { padding: 6px 12px; font-size: .82rem; }
+
+  textarea, input, select {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: .94rem; font-family: inherit;
+    margin: 5px 0 10px; background: #fcfbf9; color: var(--dark);
+  }
+  textarea { min-height: 78px; resize: vertical; }
+  label { display: block; font-weight: 700; font-size: .9rem; margin-top: 6px; }
+  .small { font-size: .84rem; color: var(--muted); }
+
+  .dice-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+    padding: 12px 14px; background: #faf7f0; border: 1.5px dashed var(--gold); border-radius: 14px; margin: 10px 0;
+  }
+  .dice-cube {
+    width: 52px; height: 52px; border-radius: 14px; background: var(--gold); color: #fff;
+    font-weight: 800; font-size: 1.45rem; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 10px rgba(181,131,10,.3); flex-shrink: 0;
+  }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 12px 0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 12px 0; }
+  .score-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 5px 0; font-size: .84rem; }
+  .score-line input { width: 62px; margin: 0; padding: 5px; text-align: center; font-weight: 700; }
+
+  .day-row {
+    display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px;
+    border-bottom: 1px solid #eee8da; font-size: .88rem;
+  }
+  .day-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+
+  @media (max-width: 680px) {
+    .keys-bar { grid-template-columns: repeat(4, 1fr); }
+    .board-grid { grid-template-columns: repeat(5, 1fr); }
+    .card { padding: 15px; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar no-print">
+    <div class="brand">МОЯ ПРОФЕССИЯ <span>И ДЕНЬГИ</span></div>
+    <div class="stats">
+      <span class="badge gold" id="keysStat">🔑 Ключи: 0 / 7</span>
+      <span class="badge" id="energyStat">⚡ Энергия: 3</span>
+      <span class="badge" id="cardsStat">🃏 Спецкарт: 0</span>
+    </div>
+  </div>
+
+  <div class="players-bar no-print" id="playersBar"></div>
+  <div class="nav-tabs no-print" id="navTabs"></div>
+  <div class="keys-bar no-print" id="keysBar"></div>
+  <div id="app"></div>
+</div>
+
+<script src="./game-data.js" charset="utf-8"></script>
+<script>
+(function() {
+  if (!window.GAME_DATA) {
+    document.getElementById("app").innerHTML = `
+      <div class="card" style="border-color:#9e2a2b">
+        <h2>⚠️ Не найден файл базы данных (game-data.js)</h2>
+        <p>Загрузите файл <b>game-data.js</b> в один репозиторий (папку) рядом с <b>index.html</b>.</p>
+      </div>`;
+    return;
+  }
+
+  const DB = window.GAME_DATA;
+  const CFG = DB.config;
+  const STAGES = DB.stages;
+  const DECKS = DB.decks;
+  const LIFE_CRITERIA = DB.lifeCriteria;
+  const PLAN_30_DAYS = DB.plan30Days;
+  const STORAGE_KEY = "mpd_github_utf8_v1";
+
+  function createBlankPlayer(num) {
+    return {
+      id: num,
+      name: num === 1 ? "Игрок 1" : `Игрок ${num}`,
+      contact: "",
+      request: "",
+      stageIdx: 0,
+      energy: 3,
+      selectedCardIdx: [0, 0, 0, 0, 0, 0, 0],
+      cardAnswers: ["", "", "", "", "", "", ""],
+      stagePractices: ["", "", "", "", "", "", ""],
+      stageInsights: ["", "", "", "", "", "", ""],
+      keys: [false, false, false, false, false, false, false],
+      savedCards: [],
+      lives: [
+        { title: "ЖИЗНЬ №1: Эволюция (Рост в своей сфере)", role: "", archetype: "Правитель / Мастер", income1y: "", c1: 8, c2: 8, c3: 7, c4: 7, c5: 6, c6: 8, c7: 6, c8: 7, c9: 6 },
+        { title: "ЖИЗНЬ №2: Алхимия Пересечений (На стыке навыков)", role: "", archetype: "Алхимик синтеза", income1y: "", c1: 8, c2: 8, c3: 9, c4: 9, c5: 8, c6: 8, c7: 9, c8: 9, c9: 9 },
+        { title: "ЖИЗНЬ №3: Смелая Мечта (Новое направление)", role: "", archetype: "Творец / Искатель", income1y: "", c1: 5, c2: 5, c3: 8, c4: 9, c5: 9, c6: 5, c7: 10, c8: 9, c9: 9 }
+      ],
+      livesSynthesis: "",
+      chosenLife: "Синтез на пересечении моих навыков (Жизнь №2 + опора Жизни №1)",
+      manifesto: {
+        role: "", archetype: "", intersection: "", value: "",
+        incomeTarget: "", stream1: "", newRule: "", boundaries: "",
+        step24h: "", goal30d: "", reward: "", motto: ""
+      },
+      planChecks: PLAN_30_DAYS.map(() => false)
+    };
+  }
+
+  function defaultAppState() {
+    return {
+      unlockedPin: !CFG.accessPin,
+      tab: "journey",
+      activePlayerIdx: 0,
+      players: [createBlankPlayer(1)],
+      activeDeckKey: "beliefs",
+      currentDrawnCard: null
+    };
+  }
+
+  let appState;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    appState = raw ? Object.assign(defaultAppState(), JSON.parse(raw)) : defaultAppState();
+  } catch (e) {
+    appState = defaultAppState();
+  }
+
+  function P() {
+    return appState.players[appState.activePlayerIdx] || appState.players[0];
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+    renderChrome();
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
+  }
+
+  let audioCtx = null;
+  let isPlayingAudio = false;
+  function toggleAudio() {
+    if (isPlayingAudio && audioCtx) {
+      audioCtx.close();
+      audioCtx = null;
+      isPlayingAudio = false;
+      render();
+      return;
+    }
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      [216, 324, 432, 540].forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.value = f;
+        gain.gain.value = 0.03 / (i + 1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+      });
+      isPlayingAudio = true;
+      render();
+    } catch (e) {}
+  }
+
+  function renderChrome() {
+    const pl = P();
+    const kCount = pl.keys.filter(Boolean).length;
+    document.getElementById("keysStat").textContent = `🔑 Ключи: ${kCount} / 7`;
+    document.getElementById("energyStat").textContent = `⚡ Энергия: ${pl.energy}`;
+    document.getElementById("cardsStat").textContent = `🃏 Спецкарт: ${pl.savedCards.length}`;
+
+    const chips = appState.players.map((p, idx) => {
+      const pk = p.keys.filter(Boolean).length;
+      return `<button class="player-chip ${idx === appState.activePlayerIdx ? "active" : ""}" data-action="switchPlayer" data-pidx="${idx}">
+        👤 ${esc(p.name || `Игрок ${idx + 1}`)} (${pk}/7 🔑)
+      </button>`;
+    }).join("");
+
+    document.getElementById("playersBar").innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <span class="small"><b>Активный путник:</b></span>
+        ${chips}
+      </div>
+      <div>
+        ${appState.players.length < 6 ? `<button class="btn secondary sm" style="margin:0" data-action="addPlayer">+ Добавить игрока за стол</button>` : ""}
+      </div>`;
+
+    const tabs = [
+      { id: "journey", label: "🧭 1. Текущий Этап" },
+      { id: "board", label: "🗺️ 2. Карта Поля (70 клеток)" },
+      { id: "decks", label: "🃏 3. Зал 7 Спецколод" },
+      { id: "lives", label: "⚖️ 4. Три Проф. Жизни" },
+      { id: "final", label: "🌟 5. Финал и 30 дней" }
+    ];
+    document.getElementById("navTabs").innerHTML = tabs.map(t =>
+      `<button class="tab-btn ${appState.tab === t.id ? "active" : ""}" data-action="switchTab" data-tab="${t.id}">${t.label}</button>`
+    ).join("");
+
+    document.getElementById("keysBar").innerHTML = STAGES.map((s, i) => {
+      const cls = (pl.stageIdx === i ? "active " : "") + (pl.keys[i] ? "done" : "");
+      return `<div class="key-step ${cls}" data-action="goStage" data-idx="${i}">${s.symbol} ${i + 1}. ${s.short} ${pl.keys[i] ? "🔑" : ""}</div>`;
+    }).join("");
+  }
+
+  function renderJourney() {
+    const pl = P();
+    const sIdx = pl.stageIdx;
+    const st = STAGES[sIdx];
+    const cIdx = pl.selectedCardIdx[sIdx] || 0;
+    const card = st.cards[cIdx];
+    const cellTriggerKey = DB.boardCellTriggers[cIdx + 1];
+
+    const cellsHtml = st.cards.map((c, i) => {
+      const trig = DB.boardCellTriggers[i + 1];
+      const trigIcon = trig ? DECKS[trig].icon : "•";
+      return `
+        <div class="board-cell ${i === cIdx ? "current" : ""}" data-action="selectCard" data-cidx="${i}" title="${esc(c.name)}">
+          ${i === cIdx ? `<div class="token-dot"></div>` : ""}
+          <div>№${c.id}</div>
+          <div class="cell-trig">${trigIcon}</div>
+        </div>`;
+    }).join("");
+
+    const recButtons = st.recommendedDecks.map(dk =>
+      `<button class="btn gold sm" data-action="quickDraw" data-deck="${dk}">${DECKS[dk].icon} Вытянуть «${DECKS[dk].title}»</button>`
+    ).join("");
+
+    return `
+      <div class="card">
+        <div class="grid-2" style="margin:0">
+          <div>
+            <label class="small">Имя игрока:
+              <input type="text" data-pbind="name" value="${esc(pl.name)}" placeholder="Ваше имя">
+            </label>
+          </div>
+          <div>
+            <label class="small">Контакт (Telegram / телефон):
+              <input type="text" data-pbind="contact" value="${esc(pl.contact)}" placeholder="@username или телефон">
+            </label>
+          </div>
+        </div>
+        <label class="small">Главный запрос на игру (какую профессиональную и финансовую задачу решаем):
+          <input type="text" data-pbind="request" value="${esc(pl.request)}" placeholder="Например: найти дело на стыке моих навыков и выйти на доход X рублей в месяц">
+        </label>
+      </div>
+
+      <div class="card">
+        <span class="tag">${st.symbol} ПРОСТРАНСТВО ${sIdx + 1} ИЗ 7 • ${pl.keys[sIdx] ? "🔑 КЛЮЧ ПОЛУЧЕН" : "ИССЛЕДОВАНИЕ"}</span>
+        <h1>${esc(st.title)}</h1>
+        <p class="small"><b>Задача пространства:</b> ${esc(st.goal)}</p>
+
+        <div class="dice-row">
+          <div class="dice-cube">${cIdx + 1}</div>
+          <div style="flex:1">
+            <b>Дорожка этапа (10 клеток):</b> бросьте кубик D10 или нажмите на любую клетку ниже:
+            <div class="board-grid">${cellsHtml}</div>
+          </div>
+          <div>
+            <button class="btn gold" data-action="rollD10">🎲 Бросить D10</button><br>
+            <button class="btn secondary sm" data-action="rollD6">🎲 Ход D6 (+1..6)</button>
+          </div>
+        </div>
+
+        <div class="playing-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+            <span class="tag">ОСНОВНАЯ КАРТА №${card.id} ИЗ 70</span>
+            ${cellTriggerKey ? `<span class="tag" style="background:var(--gold-light);color:#6e4e00">Особая клетка: ${DECKS[cellTriggerKey].icon} ${DECKS[cellTriggerKey].title}</span>` : ""}
+          </div>
+          <h2>${esc(card.name)}</h2>
+          <p><b>1. Трансформационный вопрос:</b><br>${esc(card.q)}</p>
+          <p><b>2. Вопрос для углубления:</b><br>${esc(card.deep)}</p>
+          <p><b>3. Практическое задание:</b><br>${esc(card.task)}</p>
+          <label>Ваш ответ и осознание по карте:
+            <textarea data-stage-arr="cardAnswers" placeholder="Запишите честный ответ...">${esc(pl.cardAnswers[sIdx])}</textarea>
+          </label>
+        </div>
+
+        <div class="gold-card">
+          <h3 style="margin-top:0">🃏 Специальные колоды этапа</h3>
+          <p class="small" style="margin:4px 0 8px">Вытяните дополнительную карту этого пространства (она автоматически сохранится в ваше портфолио):</p>
+          ${cellTriggerKey ? `<button class="btn" data-action="quickDraw" data-deck="${cellTriggerKey}">✨ Открыть карту клетки: «${DECKS[cellTriggerKey].title}»</button>` : ""}
+          ${recButtons}
+          ${appState.currentDrawnCard ? `
+            <div style="background:#fff;padding:14px;border-radius:12px;margin-top:10px;border:1.5px solid var(--gold)">
+              <div class="small"><b>${esc(appState.currentDrawnCard.deckTitle)} • ${esc(appState.currentDrawnCard.id)}</b></div>
+              <div style="font-weight:800;margin:4px 0">${esc(appState.currentDrawnCard.title)}</div>
+              <div style="font-size:.91rem">${esc(appState.currentDrawnCard.q)}</div>
+              <div style="font-size:.91rem;color:var(--emerald);margin-top:4px"><b>Формула решения:</b> ${esc(appState.currentDrawnCard.fix)}</div>
+            </div>` : ""}
+        </div>
+
+        <div class="emerald-card">
+          <h3 style="margin-top:0">🗝 ${esc(st.practiceTitle)}</h3>
+          <p class="small">${esc(st.practicePrompt)}</p>
+          ${sIdx === 2 ? `<p><button class="btn sm" data-action="switchTab" data-tab="lives">⚖️ Открыть таблицу «Три профессиональные жизни» →</button></p>` : ""}
+          <textarea data-stage-arr="stagePractices" placeholder="Выполните ключевую практику этапа...">${esc(pl.stagePractices[sIdx])}</textarea>
+        </div>
+
+        <label>🔑 Главный инсайт этапа №${sIdx + 1} (необходим для получения Золотого ключа пространства):
+          <input type="text" data-stage-arr="stageInsights" value="${esc(pl.stageInsights[sIdx])}" placeholder="${esc(st.insightPlaceholder)}">
+        </label>
+
+        <div style="margin-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <button class="btn secondary" data-action="prevStage" ${sIdx === 0 ? "disabled" : ""}>← Предыдущий этап</button>
+          <button class="btn" data-action="completeStage">
+            ${sIdx === 6 ? "🔑 Получить 7-й Ключ и открыть Финал игры →" : `🔑 Забрать Золотой Ключ №${sIdx + 1} и перейти дальше →`}
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function renderFullBoard() {
+    const pl = P();
+    const stagesHtml = STAGES.map((st, sIdx) => {
+      const cells = st.cards.map((c, cIdx) => {
+        const isCurrent = pl.stageIdx === sIdx && (pl.selectedCardIdx[sIdx] || 0) === cIdx;
+        const trig = DB.boardCellTriggers[cIdx + 1];
+        return `
+          <div class="board-cell ${isCurrent ? "current" : ""}" data-action="jumpToCell" data-sidx="${sIdx}" data-cidx="${cIdx}">
+            ${isCurrent ? `<div class="token-dot"></div>` : ""}
+            <div>Карта ${c.id}</div>
+            <div class="cell-trig">${trig ? DECKS[trig].icon + " " + DECKS[trig].title.split(" ")[0] : "Основная"}</div>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="subcard">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0;color:var(--emerald)">${st.symbol} ${esc(st.title)}</h3>
+            <span>${pl.keys[sIdx] ? "🔑 Ключ получен" : "🔒 Ключ ещё не открыт"}</span>
+          </div>
+          <div class="board-grid">${cells}</div>
+        </div>`;
+    }).join("");
+
+    return `
+      <div class="card">
+        <span class="tag">ИНТЕРАКТИВНОЕ ИГРОВОЕ ПОЛЕ • 7 ПРОСТРАНСТВ • 70 КЛЕТОК</span>
+        <h1>Старинная карта путешествия</h1>
+        <p class="small">Нажмите на любую из 70 клеток на карте, чтобы переместить туда фишку активного игрока и открыть карту:</p>
+        ${stagesHtml}
+      </div>`;
+  }
+
+  function renderDecksRoom() {
+    const pl = P();
+    const dk = appState.activeDeckKey;
+    const deck = DECKS[dk];
+
+    const deckTabs = Object.keys(DECKS).map(k =>
+      `<button class="btn ${k === dk ? "" : "secondary"} sm" data-action="selectDeck" data-deck="${k}">${DECKS[k].icon} ${esc(DECKS[k].title)} (${DECKS[k].items.length})</button>`
+    ).join("");
+
+    const savedHtml = pl.savedCards.length === 0
+      ? `<p class="small">В вашем портфеле пока нет вытянутых спецкарт.</p>`
+      : pl.savedCards.map((c, i) => `
+        <div class="subcard" style="padding:12px 14px;margin:8px 0">
+          <div style="display:flex;justify-content:space-between">
+            <span class="small"><b>${esc(c.deckTitle)} • ${esc(c.id)}</b></span>
+            <button class="btn secondary sm" style="margin:0;padding:2px 8px" data-action="removeCard" data-idx="${i}">✕</button>
+          </div>
+          <div style="font-weight:800;margin:3px 0">${esc(c.title)}</div>
+          <div style="font-size:.89rem">${esc(c.q)}</div>
+          <div style="font-size:.89rem;color:var(--emerald);margin-top:4px"><b>Ключ трансформации:</b> ${esc(c.fix)}</div>
+        </div>`).join("");
+
+    const allCards = deck.items.map(item => `
+      <div class="subcard" style="padding:12px 14px;margin:8px 0">
+        <div class="small"><b>Карта ${esc(item.id)}</b></div>
+        <div style="font-weight:800;margin:3px 0">${esc(item.title)}</div>
+        <div style="font-size:.9rem">${esc(item.q)}</div>
+        <div style="font-size:.9rem;color:var(--emerald);margin-top:4px"><b>Решение:</b> ${esc(item.fix)}</div>
+        <button class="btn secondary sm" data-action="saveCardById" data-deck="${dk}" data-id="${item.id}">+ Взять себе в портфель</button>
+      </div>`).join("");
+
+    return `
+      <div class="card">
+        <span class="tag">ЗАЛ СПЕЦИАЛЬНЫХ КОЛОД • 180 КАРТ</span>
+        <h1>7 специальных колод и расклады</h1>
+        <div>${deckTabs}</div>
+
+        <div class="gold-card">
+          <h2 style="margin-top:0">${deck.icon} ${esc(deck.fullTitle)}</h2>
+          <button class="btn gold" data-action="quickDraw" data-deck="${dk}">🎲 Вытянуть случайную карту вслепую</button>
+          <button class="btn sm" data-action="alchemySpread">✨ Расклад «Формула Прорыва» (4 карты сразу)</button>
+
+          ${appState.currentDrawnCard ? `
+            <div class="playing-card" style="margin-top:12px">
+              <span class="tag">${esc(appState.currentDrawnCard.deckTitle)} • ${esc(appState.currentDrawnCard.id)}</span>
+              <h3>${esc(appState.currentDrawnCard.title)}</h3>
+              <p>${esc(appState.currentDrawnCard.q)}</p>
+              <p style="color:var(--emerald)"><b>Формула решения:</b> ${esc(appState.currentDrawnCard.fix)}</p>
+            </div>` : ""}
+        </div>
+
+        <h3>📥 Вытянутые карты игрока ${esc(pl.name)} (${pl.savedCards.length})</h3>
+        ${savedHtml}
+
+        <details style="margin-top:16px">
+          <summary style="cursor:pointer;font-weight:800;color:var(--emerald);padding:10px;background:var(--emerald-light);border-radius:10px">
+            📖 Открыть все карты колоды «${esc(deck.title)}» (${deck.items.length} карт)
+          </summary>
+          <div style="margin-top:10px">${allCards}</div>
+        </details>
+      </div>`;
+  }
+
+  function calcLifeScore(l) {
+    return LIFE_CRITERIA.reduce((sum, cr) => sum + Number(l[cr.key] || 0), 0);
+  }
+
+  function renderLives() {
+    const pl = P();
+    const cols = pl.lives.map((l, idx) => {
+      const score = calcLifeScore(l);
+      const criteriaInputs = LIFE_CRITERIA.map(cr => `
+        <div class="score-line">
+          <span>${esc(cr.label)}</span>
+          <input type="number" min="1" max="10" data-lidx="${idx}" data-lkey="${cr.key}" value="${l[cr.key]}">
+        </div>`).join("");
+
+      return `
+        <div class="subcard" style="margin:0">
+          <h3 style="margin-top:0;color:var(--emerald)">${esc(l.title)}</h3>
+          <label class="small">Роль и суть дела:
+            <input type="text" data-lidx="${idx}" data-lkey="role" value="${esc(l.role)}" placeholder="Кем я буду в этом сценарии">
+          </label>
+          <label class="small">Профессиональный Архетип:
+            <input type="text" data-lidx="${idx}" data-lkey="archetype" value="${esc(l.archetype)}">
+          </label>
+          <label class="small">Потенциал дохода через 1 год:
+            <input type="text" data-lidx="${idx}" data-lkey="income1y" value="${esc(l.income1y)}" placeholder="Сумма в месяц">
+          </label>
+          <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
+          ${criteriaInputs}
+          <div class="score-line" style="border-top:2px solid var(--emerald);padding-top:8px;margin-top:8px;font-weight:800;font-size:1rem;color:var(--emerald)">
+            <span>ИТОГОВЫЙ ИНДЕКС:</span>
+            <span id="lscore-${idx}">${score} / 90</span>
+          </div>
+        </div>`;
+    }).join("");
+
+    return `
+      <div class="card">
+        <span class="tag">ГЛАВНАЯ ТРАНСФОРМАЦИОННАЯ МЕХАНИКА</span>
+        <h1>«Три профессиональные жизни»</h1>
+        <p class="small">Сравните три параллельных сценария вашей реализации по 9 критериям (максимум — 90 баллов) и соберите их сильные стороны в единую авторскую стратегию:</p>
+        <div class="grid-3">${cols}</div>
+
+        <div class="emerald-card">
+          <h3 style="margin-top:0">✨ Алхимия интеграции: как соединить все три жизни</h3>
+          <label>Как опереться на быстрые деньги Жизни №1, запустить уникальный гибрид на стыке навыков в Жизни №2 и реализовать мечту Жизни №3:
+            <textarea data-pbind="livesSynthesis" placeholder="Опишите ваш мостовой план объединения сценариев...">${esc(pl.livesSynthesis)}</textarea>
+          </label>
+          <label>Мой главный выбранный вектор на ближайшие 6–12 месяцев:
+            <input type="text" data-pbind="chosenLife" value="${esc(pl.chosenLife)}">
+          </label>
+        </div>
+        <button class="btn" data-action="switchTab" data-tab="final">Перейти к Финалу и Плану на 30 дней →</button>
+      </div>`;
+  }
+
+  function renderFinal() {
+    const pl = P();
+    const m = pl.manifesto;
+    const doneDays = pl.planChecks.filter(Boolean).length;
+    const daysList = PLAN_30_DAYS.map((d, i) => `
+      <label class="day-row" style="font-weight:400;margin:0;cursor:pointer">
+        <input type="checkbox" data-day="${i}" ${pl.planChecks[i] ? "checked" : ""}>
+        <span style="${pl.planChecks[i] ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(d)}</span>
+      </label>`).join("");
+
+    return `
+      <div class="card">
+        <span class="tag">ФИНАЛ ИГРЫ • КАРТА «МОЯ НОВАЯ РЕАЛЬНОСТЬ»</span>
+        <h1>Завершение путешествия и План на 30 дней</h1>
+
+        <div class="gold-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <b>🎧 Финальная практика визуализации «Встреча на Дороге к Изобилию»</b>
+            <button class="btn gold sm no-print" data-action="toggleAudio">
+              ${isPlayingAudio ? "⏹ Выключить фоновый звук" : "▶ Включить медитативный звук (432 Гц)"}
+            </button>
+          </div>
+          <p class="small" style="margin:0;color:var(--dark)">
+            Закройте глаза на 2 минуты и представьте свой обычный вторник ровно через один год. Вы переступили порог Двери новой реальности. Вы занимаетесь делом, в котором соединились ваши лучшие навыки, жизненный опыт и живой интерес. Вы видите благодарные глаза клиентов и открываете приложение банка, где спокойно и естественно видите свой новый целевой доход. Ваша будущая версия улыбается вам сегодняшнему и говорит: <i>«Спасибо, что тогда ты увидел свою ценность и сделал первый шаг!»</i>
+          </p>
+        </div>
+
+        <h2>📜 Карта-манифест «Моя новая реальность» (${esc(pl.name)})</h2>
+        <div class="grid-2">
+          <div>
+            <label>1. Кто я в профессии и деле (моя новая роль):
+              <input type="text" data-mkey="role" value="${esc(m.role)}" placeholder="Моё новое позиционирование">
+            </label>
+            <label>2. Мой ведущий Профессиональный Архетип:
+              <input type="text" data-mkey="archetype" value="${esc(m.archetype)}" placeholder="Например: Алхимик синтеза + Правитель">
+            </label>
+            <label>3. Точка моей уникальности (пересечение навыков и опыта):
+              <textarea data-mkey="intersection" placeholder="[Навык 1] + [Опыт 2] + [Мой интерес] = Моя уникальная ниша">${esc(m.intersection)}</textarea>
+            </label>
+            <label>4. Какую твёрдую ценность и для кого я создаю:
+              <textarea data-mkey="value" placeholder="За какой измеримый результат мне с радостью платят">${esc(m.value)}</textarea>
+            </label>
+          </div>
+          <div>
+            <label>5. Моя новая финансовая норма (целевой доход в месяц):
+              <input type="text" data-mkey="incomeTarget" value="${esc(m.incomeTarget)}" placeholder="Сумма и простая формула (X клиентов × Y чек)">
+            </label>
+            <label>6. Три источника этого дохода (Быстрые деньги / Ядро / Масштаб):
+              <textarea data-mkey="stream1" placeholder="1) Быстрые деньги: ...\n2) Стабильное ядро: ...\n3) Масштабируемый актив: ...">${esc(m.stream1)}</textarea>
+            </label>
+            <label>7. Моё новое поддерживающее правило денег:
+              <input type="text" data-mkey="newRule" value="${esc(m.newRule)}">
+            </label>
+            <label>8. На что я больше никогда не соглашусь (мои границы):
+              <input type="text" data-mkey="boundaries" value="${esc(m.boundaries)}">
+            </label>
+          </div>
+        </div>
+
+        <div class="emerald-card">
+          <div class="grid-2" style="margin:0">
+            <div>
+              <label>Шаг первых 24–72 часов:
+                <input type="text" data-mkey="step24h" value="${esc(m.step24h)}" placeholder="Простое действие на 30 минут уже сегодня/завтра">
+              </label>
+              <label>Главная измеримая цель на 30 дней:
+                <input type="text" data-mkey="goal30d" value="${esc(m.goal30d)}">
+              </label>
+            </div>
+            <div>
+              <label>Мой подарок себе за выполнение плана 30 дней:
+                <input type="text" data-mkey="reward" value="${esc(m.reward)}">
+              </label>
+              <label>Мой девиз и Путеводная звезда:
+                <input type="text" data-mkey="motto" value="${esc(m.motto)}">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="no-print" style="margin-top:16px">
+          <button class="btn" data-action="downloadTxt">📥 Скачать Книгу Итогов (.txt)</button>
+          <button class="btn gold" onclick="window.print()">🖨 Распечатать / Сохранить в PDF</button>
+          <button class="btn secondary" data-action="exportJson">💾 Сохранить файл игры (.json)</button>
+          <label class="btn secondary" style="display:inline-block;cursor:pointer">
+            📂 Загрузить файл (.json)
+            <input type="file" id="importJsonInput" accept=".json" style="display:none">
+          </label>
+          ${CFG.webhookUrl ? `<button class="btn gold" data-action="sendWebhook">📨 Отправить итоги ${esc(CFG.authorName)}</button>` : ""}
+          ${CFG.authorContactUrl ? `<a class="btn" href="${esc(CFG.authorContactUrl)}" target="_blank" rel="noopener">💬 Написать ${esc(CFG.authorName)}</a>` : ""}
+          <button class="btn secondary" style="color:var(--danger)" data-action="resetGame">Начать заново</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="tag">ТРЕКЕР НА 30 ДНЕЙ • ВЫПОЛНЕНО: ${doneDays} ИЗ 30</span>
+        <h2>Пошаговый план действий (День 1 — День 30)</h2>
+        <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#faf8f3">
+          ${daysList}
+        </div>
+      </div>`;
+  }
+
+  function downloadTxt() {
+    const pl = P();
+    const m = pl.manifesto;
+    const lines = [
+      "======================================================================",
+      `АВТОРСКАЯ ТРАНСФОРМАЦИОННАЯ ИГРА «${CFG.gameTitle}»`,
+      "ПЕРСОНАЛЬНАЯ КНИГА ИТОГОВ И ПЛАН НА 30 ДНЕЙ",
+      "======================================================================",
+      `Игрок: ${pl.name} | Контакт: ${pl.contact || "—"}`,
+      `Дата: ${new Date().toLocaleString("ru-RU")}`,
+      `Запрос на игру: ${pl.request || "—"}`,
+      `Собрано Золотых ключей: ${pl.keys.filter(Boolean).length} из 7 | Энергия: ${pl.energy}`,
+      "",
+      "--- 1. ПУТЕШЕСТВИЕ ПО 7 ПРОСТРАНСТВАМ ---",
+      ...STAGES.map((s, i) => {
+        const c = s.cards[pl.selectedCardIdx[i] || 0];
+        return `\n[${s.title}]\nКарта: ${c.name}\nОтвет: ${pl.cardAnswers[i] || "—"}\nПрактика: ${pl.stagePractices[i] || "—"}\n🔑 Инсайт: ${pl.stageInsights[i] || "—"}`;
+      }),
+      "",
+      "--- 2. ВЫТЯНУТЫЕ СПЕЦИАЛЬНЫЕ КАРТЫ ---",
+      ...(pl.savedCards.length ? pl.savedCards.map(c => `• [${c.id}] ${c.title} -> ${c.fix}`) : ["Нет сохранённых спецкарт"]),
+      "",
+      "--- 3. МАТРИЦА «ТРИ ПРОФЕССИОНАЛЬНЫЕ ЖИЗНИ» ---",
+      ...pl.lives.map(l => `• ${l.title}: Роль — ${l.role || "—"} | Доход — ${l.income1y || "—"} | Индекс: ${calcLifeScore(l)}/90`),
+      `Синтез сценариев: ${pl.livesSynthesis || "—"}`,
+      `Выбранный маршрут: ${pl.chosenLife || "—"}`,
+      "",
+      "--- 4. КАРТА «МОЯ НОВАЯ РЕАЛЬНОСТЬ» ---",
+      `1. Новая роль: ${m.role || "—"}`,
+      `2. Ведущий Архетип: ${m.archetype || "—"}`,
+      `3. Точка уникальности на стыке навыков: ${m.intersection || "—"}`,
+      `4. Твёрдая ценность для рынка: ${m.value || "—"}`,
+      `5. Целевой доход в месяц: ${m.incomeTarget || "—"}`,
+      `6. Три источника дохода: ${m.stream1 || "—"}`,
+      `7. Новое правило денег: ${m.newRule || "—"}`,
+      `8. Личные границы: ${m.boundaries || "—"}`,
+      `9. Шаг первых 24–72 часов: ${m.step24h || "—"}`,
+      `10. Главная цель на 30 дней: ${m.goal30d || "—"}`,
+      `11. Подарок себе: ${m.reward || "—"}`,
+      `12. Девиз: «${m.motto || "—"}»`
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "moya-professiya-i-dengi-kniga-itogov.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const app = document.getElementById("app");
+
+  function render() {
+    renderChrome();
+    if (!appState.unlockedPin && CFG.accessPin) {
+      app.innerHTML = `
+        <div class="card" style="max-width:440px;margin:40px auto;text-align:center">
+          <span class="tag">ДОСТУП ПО ПАРОЛЮ</span>
+          <h2>Введите пин-код игры</h2>
+          <input type="password" id="pinField" placeholder="Пин-код" style="text-align:center;font-size:1.2rem">
+          <button class="btn" data-action="unlockPin">Войти в игру →</button>
+        </div>`;
+      return;
+    }
+    if (appState.tab === "journey") app.innerHTML = renderJourney();
+    else if (appState.tab === "board") app.innerHTML = renderFullBoard();
+    else if (appState.tab === "decks") app.innerHTML = renderDecksRoom();
+    else if (appState.tab === "lives") app.innerHTML = renderLives();
+    else app.innerHTML = renderFinal();
+
+    const imp = document.getElementById("importJsonInput");
+    if (imp) {
+      imp.onchange = e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            appState = Object.assign(defaultAppState(), JSON.parse(ev.target.result));
+            save();
+            render();
+          } catch (err) { alert("Ошибка файла сохранения."); }
+        };
+        r.readAsText(f);
+      };
+    }
+  }
+
+  app.addEventListener("input", e => {
+    const pl = P();
+    const t = e.target;
+    if (t.dataset.pbind) pl[t.dataset.pbind] = t.value;
+    else if (t.dataset.stageArr) pl[t.dataset.stageArr][pl.stageIdx] = t.value;
+    else if (t.dataset.mkey) pl.manifesto[t.dataset.mkey] = t.value;
+    else if (t.dataset.lidx !== undefined) {
+      const idx = Number(t.dataset.lidx);
+      const k = t.dataset.lkey;
+      pl.lives[idx][k] = t.type === "number" ? Math.min(10, Math.max(1, Number(t.value))) : t.value;
+      const el = document.getElementById(`lscore-${idx}`);
+      if (el) el.textContent = `${calcLifeScore(pl.lives[idx])} / 90`;
+    }
+    save();
+  });
+
+  app.addEventListener("change", e => {
+    const pl = P();
+    const t = e.target;
+    if (t.dataset.day !== undefined) {
+      pl.planChecks[Number(t.dataset.day)] = t.checked;
+      save();
+      render();
+    }
+  });
+
+  document.body.addEventListener("click", e => {
+    const el = e.target.closest("[data-action]");
+    if (!el) return;
+    const act = el.dataset.action;
+    const pl = P();
+
+    if (act === "unlockPin") {
+      if ((document.getElementById("pinField")?.value || "").trim() === CFG.accessPin) {
+        appState.unlockedPin = true;
+      } else {
+        alert("Неверный пин-код.");
+        return;
+      }
+    } else if (act === "switchPlayer") {
+      appState.activePlayerIdx = Number(el.dataset.pidx);
+    } else if (act === "addPlayer") {
+      if (appState.players.length < 6) {
+        appState.players.push(createBlankPlayer(appState.players.length + 1));
+        appState.activePlayerIdx = appState.players.length - 1;
+      }
+    } else if (act === "switchTab") {
+      appState.tab = el.dataset.tab;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (act === "goStage") {
+      appState.tab = "journey";
+      pl.stageIdx = Number(el.dataset.idx);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (act === "selectCard") {
+      pl.selectedCardIdx[pl.stageIdx] = Number(el.dataset.cidx);
+    } else if (act === "jumpToCell") {
+      pl.stageIdx = Number(el.dataset.sidx);
+      pl.selectedCardIdx[pl.stageIdx] = Number(el.dataset.cidx);
+      appState.tab = "journey";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (act === "rollD10") {
+      pl.selectedCardIdx[pl.stageIdx] = Math.floor(Math.random() * 10);
+    } else if (act === "rollD6") {
+      const step = Math.floor(Math.random() * 6) + 1;
+      pl.selectedCardIdx[pl.stageIdx] = ((pl.selectedCardIdx[pl.stageIdx] || 0) + step) % 10;
+    } else if (act === "quickDraw") {
+      const dk = el.dataset.deck;
+      const deck = DECKS[dk];
+      const item = deck.items[Math.floor(Math.random() * deck.items.length)];
+      const cardObj = { deckTitle: deck.title, id: item.id, title: item.title, q: item.q, fix: item.fix };
+      appState.currentDrawnCard = cardObj;
+      if (!pl.savedCards.some(c => c.id === item.id)) {
+        pl.savedCards.unshift(cardObj);
+        pl.energy += 1;
+      }
+    } else if (act === "alchemySpread") {
+      ["beliefs", "fears", "talents", "actions"].forEach(dk => {
+        const deck = DECKS[dk];
+        const item = deck.items[Math.floor(Math.random() * deck.items.length)];
+        const cardObj = { deckTitle: deck.title, id: item.id, title: item.title, q: item.q, fix: item.fix };
+        if (!pl.savedCards.some(c => c.id === item.id)) pl.savedCards.unshift(cardObj);
+        appState.currentDrawnCard = cardObj;
+      });
+      pl.energy += 2;
+      alert("Расклад «Формула Прорыва» из 4 карт добавлен в портфель активного игрока!");
+    } else if (act === "selectDeck") {
+      appState.activeDeckKey = el.dataset.deck;
+      appState.currentDrawnCard = null;
+    } else if (act === "saveCardById") {
+      const dk = el.dataset.deck;
+      const item = DECKS[dk].items.find(x => x.id === el.dataset.id);
+      if (item && !pl.savedCards.some(c => c.id === item.id)) {
+        pl.savedCards.unshift({ deckTitle: DECKS[dk].title, id: item.id, title: item.title, q: item.q, fix: item.fix });
+      }
+    } else if (act === "removeCard") {
+      pl.savedCards.splice(Number(el.dataset.idx), 1);
+    } else if (act === "prevStage") {
+      if (pl.stageIdx > 0) pl.stageIdx--;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (act === "completeStage") {
+      if (!pl.stageInsights[pl.stageIdx].trim()) {
+        alert("Запишите главный инсайт этапа, чтобы получить Золотой ключ этого пространства!");
+        return;
+      }
+      if (!pl.keys[pl.stageIdx]) {
+        pl.keys[pl.stageIdx] = true;
+        pl.energy += 1;
+      }
+      if (pl.stageIdx < 6) pl.stageIdx++;
+      else appState.tab = "final";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (act === "toggleAudio") {
+      toggleAudio();
+      return;
+    } else if (act === "downloadTxt") {
+      downloadTxt();
+      return;
+    } else if (act === "exportJson") {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "moya-professiya-i-dengi-session.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    } else if (act === "sendWebhook") {
+      if (!CFG.webhookUrl) return;
+      fetch(CFG.webhookUrl, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          playerName: pl.name, contact: pl.contact, request: pl.request,
+          lives: pl.lives.map(l => ({ role: l.role, income: l.income1y })),
+          manifesto: pl.manifesto, insights: pl.stageInsights
+        })
+      }).then(() => alert("Результаты успешно отправлены ведущему!"));
+      return;
+    } else if (act === "resetGame") {
+      if (!confirm("Сбросить данные всех игроков и начать заново?")) return;
+      appState = defaultAppState();
+    }
+
+    save();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
